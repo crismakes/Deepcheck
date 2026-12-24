@@ -1,6 +1,6 @@
 ---
 name: deepcheck
-description: 对代码仓库、模块、接口或 Git diff 做软件设计体检与深度审查（基于《软件设计的哲学》第二版原则），输出 10 分制体检评分或复杂性净变化、与大白话风险说明，用户回复“修 1”即可接着修复。适用于设计审查、架构体检、复审，以及排查跨模块耦合、变更放大或 AI 写出的代码越改越乱。不适用于单纯格式或风格检查，也不适用于常规功能实现。Software design review and architecture health check for a repo, module, or git diff: coupling, change amplification, information leakage, error semantics. Not for style linting or feature work.
+description: 对代码仓库、模块、接口或 Git diff 做软件设计体检与深度审查（基于《软件设计的哲学》第二版原则），输出 10 分制体检评分或复杂性净变化，附大白话风险说明；用户回复“修 1”即可接着修复。适用于设计审查、架构体检、复审，以及排查跨模块耦合、变更放大或 AI 写出的代码越改越乱。不适用于单纯格式或风格检查，也不适用于常规功能实现。Software design review and architecture health check for a repo, module, or git diff: coupling, change amplification, information leakage, error semantics. Not for style linting or feature work.
 ---
 
 # Deepcheck · 软件设计体检与审查
