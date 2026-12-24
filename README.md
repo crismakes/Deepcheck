@@ -1,27 +1,29 @@
+<p align="right"><strong>English</strong> | <a href="README.zh-CN.md">简体中文</a></p>
+
 # Deepcheck
 
-**给你的代码做一次「设计体检」的 AI Agent Skill。**
+**A software design checkup skill for AI coding agents — built for both developers and non-coders.**
 
-很多项目（尤其是靠 AI 一步步写出来的项目）看起来「功能都能跑、测试也通过」，但底层已经越改越乱——改一个小需求要动五六个文件、报错被悄悄吞掉、修好一个 bug 冒出两个新问题。
+Many projects (especially AI-generated / Vibe Coded ones) appear to "work and pass tests" while quietly rotting underneath: a tiny feature request requires editing five files, errors get silently swallowed, and fixing one bug creates two more.
 
-Deepcheck 基于 John Ousterhout《软件设计的哲学》（*A Philosophy of Software Design*，第二版）的核心思想，但**不是把书摘抄给 AI**，而是把整套原则做成了一套「重证据、防误报、只读无副作用」的审查流程：
+Inspired by John Ousterhout's *A Philosophy of Software Design* (2nd Edition), **Deepcheck** turns those principles into an **evidence-first, anti-false-positive, read-only** design review workflow instead of dumping textbook summaries into a prompt:
 
-- **不懂代码 / 用 AI 写代码的人**：看懂 **10 分制体检打分 + 一句话大白话结论 + 风险后果**，直接复制报告里的**「AI 修复口令」**发给你的 AI 编程工具就能改。
-- **懂代码的开发者 / 架构师**：获得精准的 `文件:行号`、调用链反证、源码推导 vs 运行验证标注、最小可行修法，以及高影响结构问题的双方案权衡对比。
+- **For non-coders / Vibe Coders**: get a clear **10-point health score**, a **plain-language summary**, understandable risks, and a **copy-paste AI fix prompt** for every finding.
+- **For developers / architects**: get exact `file:line` evidence, call-chain counter-evidence, explicit `source-derived` vs `verified-by-run` tagging, minimal fixes, and two-option trade-off comparisons for high-impact structural debt.
 
 ---
 
-## 安装
+## Installation
 
-兼容 **Codex**、**Claude Code**、**Antigravity** 等主流支持 `SKILL.md` 的 AI Agent。
+Works with **Codex**, **Claude Code**, **Antigravity**, and any agent supporting `SKILL.md`.
 
-### 方式一：通过 `skills` CLI 安装
+### Option 1: Install via `skills` CLI
 
 ```bash
 npx skills add crismakes/Deepcheck
 ```
 
-### 方式二：克隆后运行一键安装脚本
+### Option 2: Clone and run the installer
 
 ```bash
 git clone https://github.com/crismakes/Deepcheck.git
@@ -29,108 +31,107 @@ cd Deepcheck
 ./install.sh
 ```
 
-`install.sh` 会自动探测本机已存在的 Agent 技能目录（`~/.agents/skills`、`~/.claude/skills`、`~/.gemini/config/skills`）并建立软链；也可以指定目标：
+`install.sh` automatically detects existing agent skill directories (`~/.agents/skills`, `~/.claude/skills`, `~/.gemini/config/skills`) and creates symlinks. You can also target a specific agent or copy files instead:
 
 ```bash
 ./install.sh --target codex        # ~/.agents/skills/deepcheck
 ./install.sh --target claude       # ~/.claude/skills/deepcheck
 ./install.sh --target antigravity  # ~/.gemini/config/skills/deepcheck
-./install.sh --copy                # 复制文件而非软链
+./install.sh --copy                # copy files instead of symlinking
 ```
 
 ---
 
-## 怎么用（直接复制就能开审）
+## Usage (Copy & Paste)
 
-Deepcheck 会自动识别当前仓库状态并匹配审查模式，无需记复杂参数。
+Deepcheck automatically infers the review mode from your repository state (feature branch / uncommitted changes → Diff review; path given → Module audit; clean default branch → Repo hotspot audit; prior report attached → Re-review).
 
-### 如果你不懂代码（Vibe Coding / 让 AI 帮写项目）
+### If you don't read code (Vibe Coding)
 
-直接把下面任意一句发给你的 AI：
+- **Full project health checkup**:
+  > Use deepcheck to run a read-only design checkup on this project. Do not modify any files.
+- **Check what AI just changed**:
+  > Use deepcheck to review my recent changes and flag any hidden risks.
+- **Verify fixes after addressing a report**:
+  > Use deepcheck to re-review against the previous report and verify every finding is resolved.
 
-- **给整个项目做体检**：
-  > 用 deepcheck 给这个项目做一次设计体检，只读检查不要改代码。
-- **刚让 AI 加完新功能，怕改乱了**：
-  > 用 deepcheck 检查一下我刚刚改的这部分代码，看看有没有隐藏坑。
-- **按报告修完以后，复查确认**：
-  > 用 deepcheck 对照刚才的体检报告复审一遍，确认问题都修干净了。
+### If you are a developer
 
-### 如果你是开发者
-
-- **审查当前分支 / PR Diff**：
-  > 用 deepcheck 审查当前分支相对 `main` 的改动。
-- **定向审查指定模块**：
-  > 用 deepcheck 体检 `src/billing` 模块，重点看跨模块耦合和错误语义。
-- **指定对比基准**：
-  > 用 deepcheck 审查 `v1.2.0...HEAD` 的设计变更。
+- **Review current branch / PR diff**:
+  > Use deepcheck to review the current branch against `main`.
+- **Audit a specific module**:
+  > Use deepcheck to audit `src/billing`, focusing on cross-module coupling and error semantics.
+- **Review an explicit commit range**:
+  > Use deepcheck to review design changes across `v1.2.0...HEAD`.
 
 ---
 
-## 体检报告长什么样
+## Report Format
 
-每次审查固定输出 4 段结构，清晰易对比：
+Every review follows a fixed 4-section structure for consistent scanning and comparison:
 
-1. **总览与结论**：审查模式与范围、**一句话大白话结论**，以及总评：
-   - **模块／仓库体检**：**10 分制评分**（4 个维度各 2.5 分，每笔扣分必须绑定正文中的真实发现，不跨维度重复扣分；零发现直接给 `10.0 / 10.0`）。
-   - **Diff／PR 审查**：**复杂性净变化**（`净降低 / 持平 / 轻微增加 / 明显放大`）与**合并建议**（`可合并 / 建议微调后合并 / 存在阻塞问题`）。
-   - **复审模式**：附加「上轮发现核销」（`已解决 / 未解决 / 引入新债`）。
-2. **审查发现**：按实际影响排序，区分缺陷（`P1 / P2 / P3`）与「设计债」。每条都带**人话影响、精确位置与证据、最小修法、可直接发给 AI 的修复口令**。
-3. **覆盖范围、保留设计与待确认**：写明抽查了哪些流程、哪些没覆盖，以及哪些薄层/适配器经核查是**合理设计而有意保留**。
-4. **验证记录**：实际跑过的命令与结果，并确认审查前后 Git 工作区零改动。
+1. **Overview & Verdict**: Mode, scope, a **one-sentence plain-language summary**, plus:
+   - **Module / Repo Audit**: **10-point score** across 4 dimensions (2.5 pts each). Every deduction must map to a real finding in a **single primary dimension** (no double-deduction). Clean code scores `10.0 / 10.0`.
+   - **Diff / PR Review**: **Net Complexity Delta** (`Net Reduced` / `Neutral` / `Slightly Increased` / `Significantly Amplified`) and **Merge Verdict** (`Ready to Merge` / `Minor Fixes Before Merge` / `Blocked`).
+   - **Re-review**: Adds a resolution ledger (`Resolved` / `Unresolved` / `New Debt Introduced`).
+2. **Findings**: Ordered by real impact, separating defects (`P1` / `P2` / `P3`) from evidenced `Design Debt`. Every item includes **plain-language impact**, `file:line` evidence, minimal fix, and a **copy-paste AI fix prompt**.
+3. **Coverage, Preserved Designs & Open Questions**: Documents sampled flows, coverage gaps, **deliberately preserved valid designs** (e.g. compatibility shims or protocol adapters), and unverified items (never deducted).
+4. **Verification Log**: Exact build/test commands run and confirmation that Git working tree state remained untouched.
 
-### 示例片段
+### Example Snippet
 
-> ## 总览与结论
-> - **审查模式与范围**：模块体检（`imports/`，追踪 CSV 与 JSON 导入入口及测试）
-> - **一句话结论**：核心导入流程可用，但客户编号的解析规则在两个入口里各写了一份，以后改编号格式很容易只改一边导致数据错乱。
-> - **总评**：**9.5 / 10.0**（基于本次抽样范围，不代表未覆盖区域）
+> ## Overview & Verdict
+> - **Mode & Scope**: Module audit (`imports/`, tracing CSV and JSON import entrypoints and tests)
+> - **Plain-Language Summary**: Both importers work today, but customer ID parsing is duplicated across two entrypoints—changing the ID format later can easily update one and silently break the other.
+> - **Score**: **9.5 / 10.0** (scoped to sampled paths; does not represent uncovered areas)
 >
-> | 维度 | 得分 | 扣分依据与摘要 |
+> | Dimension | Score | Deduction Basis |
 > | --- | --- | --- |
-> | 模块深度与封装 | 2.5 / 2.5 | 无扣分 |
-> | 依赖与变更放大 | 2.0 / 2.5 | 发现 1（扣 0.5） |
-> | 错误语义 | 2.5 / 2.5 | 无扣分 |
-> | 契约清晰与一致 | 2.5 / 2.5 | 无扣分 |
+> | Module Depth & Encapsulation | 2.5 / 2.5 | No deduction |
+> | Dependencies & Change Amplification | 2.0 / 2.5 | Finding 1 (-0.5) |
+> | Error Semantics | 2.5 / 2.5 | No deduction |
+> | Contract Clarity & Consistency | 2.5 / 2.5 | No deduction |
 >
-> ## 审查发现
-> 1. **[设计债] `imports/csv.py:42` — 两个导入入口各自把客户编号转换成整数。**
->    - **主维度／原则**：依赖与变更放大 · 变更放大、信息泄露
->    - **人话影响与场景**：同一条“处理客户编号”的规则分别写在了 CSV 和 JSON 两个地方。以后如果客户编号允许带前导零（如 `00123`），只改了 CSV 而漏改 `imports/json.py:31`，同一客户会被当成两条不同记录。
->    - **证据与验证**：`imports/csv.py:42` 与 `imports/json.py:31` 独立解析编号（源码推导）。
->    - **最小可行修法**：抽取共用客户编号解析函数，用双入口测试覆盖普通编号和前导零编号。
->    - **可直接发给 AI 的修复口令**：`把 imports/csv.py:42 和 imports/json.py:31 中重复的客户编号解析逻辑抽取成一个共用函数，保持现有兼容行为，并补充覆盖普通编号和前导零编号（如 00123）的双入口单元测试，跑通全部测试。`
+> ## Findings
+> 1. **[Design Debt] `imports/csv.py:42` — Both import entrypoints independently parse customer IDs as integers.**
+>    - **Primary Dimension / Principles**: Dependencies & Change Amplification · Change Amplification, Information Leakage
+>    - **Plain-Language Impact & Scenario**: The same "normalize customer ID" rule lives in both CSV and JSON importers. If leading zeroes become valid (e.g., `00123`), updating only CSV while missing `imports/json.py:31` causes the same customer to match different records.
+>    - **Evidence & Verification**: `imports/csv.py:42` and `imports/json.py:31` duplicate integer conversion (source-derived).
+>    - **Minimal Fix**: Extract a shared customer ID parser and add dual-entrypoint tests covering normal and leading-zero IDs.
+>    - **AI Fix Prompt**: `Extract the duplicated customer ID parsing logic in imports/csv.py:42 and imports/json.py:31 into a single shared function while preserving existing behavior, add dual-entrypoint unit tests covering regular IDs and leading-zero IDs (such as 00123), and run the full test suite.`
 
 ---
 
-## 为什么不容易「乱挑刺」
+## Built-In Anti-False-Positive Safeguards
 
-普通代码审查提示词最常见的问题是吹毛求疵（见短函数就骂碎片化、见薄封装就骂透传、加了打分就硬扣 0.3 分凑数）。Deepcheck 用 4 层机制防误报：
+Most LLM review prompts nitpick style, criticize thin compatibility layers, or invent deductions to avoid giving a perfect score. Deepcheck prevents this with four guardrails:
 
-1. **三栏反例护栏**：[references/red-flags.md](skills/deepcheck/references/red-flags.md) 覆盖 4 维度 21 条诊断，每条都强制写明「看到什么 → 查什么证据 → **什么情况下这种设计是合理的**」，立项前先做反误报核对。
-2. **三要素立项门槛**：必须同时具备可定位的代码位置、具体触发/维护场景和可解释的后果；行数、参数数量、命名偏好本身不得成项。
-3. **证据绑定、禁止重复扣分**：一条发现只在一个主维度扣分，未覆盖区域与待确认项不得扣分，干净代码直接给满分 `10.0 / 10.0`。
-4. **零依赖只读探测脚本**：[scripts/scope_probe.py](skills/deepcheck/scripts/scope_probe.py) 自动识别默认分支、`merge-base`、工作区状态与近 40 次提交热点文件，减少模型猜范围和手拼命令的误差。
+1. **Three-Column Red-Flag Reference**: [references/red-flags.md](skills/deepcheck/references/red-flags.md) maps 21 diagnostics 1:1 onto the 4 scoring dimensions, requiring a check against **"When This Design Is Reasonable"** before raising any finding.
+2. **Three-Part Evidence Bar**: Every finding requires locatable code evidence, a concrete trigger/maintenance scenario, and an explainable consequence. Line count, parameter count, or naming taste alone never qualify.
+3. **Single-Dimension, Evidence-Bound Scoring**: One finding deducts in one primary dimension only; open questions and coverage gaps never deduct; clean code legitimately scores `10.0 / 10.0`.
+4. **Zero-Dependency Read-Only Scope Probe**: [scripts/scope_probe.py](skills/deepcheck/scripts/scope_probe.py) deterministically inspects default branch, `merge-base`, working tree status, and recent commit hotspots.
 
 ---
 
-## 仓库结构
+## Repository Layout
 
 ```text
 Deepcheck/
-├── README.md
-├── LICENSE
-├── install.sh
+├── README.md                         # English documentation
+├── README.zh-CN.md                   # Simplified Chinese documentation
+├── LICENSE                           # MIT License
+├── install.sh                        # One-step installer for Codex / Claude Code / Antigravity
 └── skills/
     └── deepcheck/
-        ├── SKILL.md                  # 主审查流程、模式推断、10 分制规则与 4 段输出模板
+        ├── SKILL.md                  # Core workflow, mode inference, 10-pt rubric & 4-section template
         ├── references/
-        │   └── red-flags.md          # 4 维度 1:1 对应的 21 条三栏诊断与合理例外表
+        │   └── red-flags.md          # 21 three-column diagnostics aligned 1:1 with the 4 dimensions
         └── scripts/
-            └── scope_probe.py        # 零依赖只读 Git 基准与维护热点探测脚本
+            └── scope_probe.py        # Zero-dependency read-only git baseline & hotspot probe
 ```
 
-## 思想来源与许可
+## Attribution & License
 
-本仓库的审查流程、诊断表与示例均为原创整理，设计思想来源于 John Ousterhout 著作《软件设计的哲学》（*A Philosophy of Software Design*，第二版）。
+All review workflows, diagnostic tables, and examples are original work inspired by John Ousterhout's *A Philosophy of Software Design* (2nd Edition).
 
-采用 [MIT License](LICENSE) 开源。
+Licensed under the [MIT License](LICENSE).
