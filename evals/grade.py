@@ -32,7 +32,7 @@ def parse(report: str) -> dict:
     for i, mark in enumerate(marks):
         end = marks[i + 1].start() if i + 1 < len(marks) else len(listed)
         body = listed[mark.start():end]
-        findings.append({"level": LEVELS.get(mark.group(1).strip().lower(), LEVELS.get(mark.group(1).strip())),
+        findings.append({"number": int(re.search(r"\d+", mark.group(0)).group()), "level": LEVELS.get(mark.group(1).strip().lower(), LEVELS.get(mark.group(1).strip())),
                          "title": mark.group(2), "body": body})
     total = None
     for match in re.finditer(r"\*\*[^*\n]*?(\d+\.\d)\s*/\s*10(?:\.0)?", overview):
@@ -98,6 +98,10 @@ def grade(report: str, expect: dict, language: str = "zh") -> list[str]:
         level, files = expect["finding"]
         if not any(f["level"] == level and all(name.rsplit("/", 1)[-1] in f["body"] for name in files) for f in findings):
             problems.append(f"no {level} finding covering {', '.join(files)}")
+    if findings and not re.search(r"修\s*\d|fix\s+\d", report.rsplit("## ", 1)[-1], re.IGNORECASE):
+        problems.append("the report does not end by offering to fix a finding")
+    if re.search(r"修复口令|fix prompt", report, re.IGNORECASE):
+        problems.append("the report asks the user to carry a prompt to another AI")
     if "not_flagged" in expect and any(expect["not_flagged"].rsplit("/", 1)[-1] in f["title"] for f in findings):
         problems.append(f"{expect['not_flagged']} was flagged although it is sound")
     problems += [f"missing text: {text}" for text in expect.get("contains", []) if text not in report]

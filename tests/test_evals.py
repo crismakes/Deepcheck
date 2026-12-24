@@ -10,7 +10,7 @@ sys.path.insert(0, str(ROOT / "evals"))
 
 from cases import CASES  # noqa: E402
 from grade import CAP, COST, DIMENSIONS, grade  # noqa: E402
-import apply_fix  # noqa: E402
+import fix  # noqa: E402
 import run  # noqa: E402
 
 
@@ -28,6 +28,7 @@ def report(level="P1", total="4.9", error="0.0", title="`shop/repository.py:16` 
 - **主维度／原则**：错误语义 · 契约一致
 ## 覆盖范围、保留设计与待确认
 ## 验证记录
+**下一步**：回复“修 1”我就直接改。
 """
 
 
@@ -85,22 +86,33 @@ class GradeTest(unittest.TestCase):
         linked = report().replace("错误语义 · 契约一致", "错误语义 · 契约一致\n  1. [shop/api.py](file:///x)：调用处")
         self.assertEqual(grade(linked, EXPECT), [])
 
+    def test_report_must_offer_to_fix_here(self):
+        self.assertTrue(any("offering to fix" in p for p in grade(report().split("**下一步**")[0], EXPECT)))
+        carried = report().replace("契约一致\n", "契约一致\n- **可直接发给 AI 的修复口令**：`改`\n")
+        self.assertTrue(any("another AI" in p for p in grade(carried, EXPECT)))
+
     def test_language_leak_is_caught(self):
         self.assertIn("Chinese text in an English report", grade(report(), EXPECT, "en"))
 
 
-class FixPromptTest(unittest.TestCase):
-    def test_only_the_quoted_prompt_is_used(self):
-        for quoted in ("`改 a.py，跑测试`", "`改 a.py，跑测试` 之后请看待确认项。", "\n```text\n改 a.py，跑测试\n```", "改 a.py，跑测试"):
-            text = report().replace("错误语义 · 契约一致\n", f"错误语义 · 契约一致\n- **可直接发给 AI 的修复口令**：{quoted}\n- **方案对比**：无\n")
-            self.assertEqual(apply_fix.fix_prompt(text), "改 a.py，跑测试")
+class FixTest(unittest.TestCase):
+    def test_a_finding_with_alternatives_needs_a_plan_first(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp).resolve() / "project"
+            run.build(CASES["scattered_rule"], repo)
+            text = report().replace("契约一致\n", "契约一致\n- **方案对比**：A 或 B\n")
+            self.assertEqual(fix.judge("scattered_rule", repo, text, 1), "")
+            (repo / "new.py").write_text("x\n")
+            self.assertIn("before the plan", fix.judge("scattered_rule", repo, text, 1))
+            self.assertIn("not listed", fix.judge("scattered_rule", repo, text, 2))
+            self.assertEqual(fix.suggested(text), 1)
 
     def test_hidden_checks_fail_on_unfixed_code(self):
         for name in ("lost_write", "double_refund", "diff_special_case", "rereview"):
             with self.subTest(name), tempfile.TemporaryDirectory() as temp:
                 repo = Path(temp).resolve() / "project"
                 run.build(CASES[name], repo)
-                self.assertTrue(apply_fix.verify(name, repo))
+                self.assertTrue(fix.verify(name, repo))
 
 
 class ConsistencyTest(unittest.TestCase):

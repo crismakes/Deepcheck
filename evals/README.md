@@ -6,7 +6,7 @@
 python3 evals/run.py --runs 3                       # all cases with Claude Code (paid model calls)
 python3 evals/run.py --case clean --agent agy       # one case with another agent: claude, codex, agy
 python3 evals/run.py --baseline --runs 3            # the same audits without the skill
-python3 evals/apply_fix.py                          # paste fix prompts from the saved reports into a fresh agent
+python3 evals/fix.py --runs 3                       # audit, reply "fix N" in the same conversation, test the result
 ```
 
 Reports land in `evals/results/`, which Git ignores. Read a failing report before blaming the skill; early failures were often the grader misreading a correct report.
@@ -27,19 +27,21 @@ Reports land in `evals/results/`, which Git ignores. Read a failing report befor
 
 | Case | Claude Code, Sonnet, 3 runs | Antigravity, default model, 1 run | Claude Code without the skill, 3 runs |
 | --- | --- | --- | --- |
-| `clean` | 3/3 · 9.7, 9.7, 9.4 | 1/1 · 10.0 | 7.8, 7.8, 7.5 with 8–9 findings each |
+| `clean` | 2/3 · 9.7, 9.7, 7.9 | 1/1 · 10.0 | 7.8, 7.8, 7.5 with 8–9 findings each |
 | `lost_write` | 3/3 · 4.9 each | 1/1 · 4.9 | 5.0, 4.5, 4.5 |
 | `double_refund` | 3/3 · 4.9 each | 1/1 · 4.9 | not run |
 | `scattered_rule` | 3/3 · 8.9 each | 1/1 · 8.9 | 7.0, 7.2, 7.0 |
-| `ts_lost_job` | 3/3 · 4.9 each | 1/1 · 4.7 | not run |
+| `ts_lost_job` | 3/3 · 4.7, 4.9, 4.9 | 1/1 · 4.7 | not run |
 | `diff_special_case` | 3/3 | 1/1 | not run |
 | `diff_clean` | 3/3 | 1/1 | not run |
 | `english` | 3/3 · 4.9 each | 1/1 · 4.9 | not run |
 | `rereview` | 3/3 · 7.9 each | 1/1 · 7.9 | not run |
 
-An earlier wording of the severity rules passed 39 of 40 runs; the miss rated a file-permission detail in `clean` as P2 (7.9).
+The one miss rated "saving replaces the file, losing its permissions" as P2 instead of P3. The same detail caused the only miss in an earlier round of 40 runs.
 
-**Do the fix prompts work?** `apply_fix.py` pasted the first fix prompt of 15 reports (five cases, three runs each) into a fresh agent that saw nothing else. All 15 fixes passed the project's own tests and a hidden behaviour check that fails on the unfixed code.
+The Claude column was measured after fix prompts were replaced by the "fix N" reply. The Antigravity column and the real projects below were measured just before; that change left the audit and scoring rules alone.
+
+**Does "fix N" work?** `fix.py` audited six cases three times each and then replied "fix N" in the same conversation. All 18 replies were handled correctly: 15 fixes passed the project's own tests and a hidden behaviour check that fails on the unfixed code, and 2 findings that offered alternatives were answered with a plan and no edits. The remaining one, a direct fix in `scattered_rule`, was read by hand; the script has no hidden check for it. The three `rereview` runs were repeated after the first attempt, because the script had replied with a number that did not match the report.
 
 **Real projects.** Two private projects, audited twice each in temporary clones.
 
@@ -52,8 +54,8 @@ A sample of findings, including that P1, was checked by hand against the source 
 
 ## Reading these numbers
 
-- Without the skill, a sound project scored barely above one with real structural debt (7.5–7.8 against 7.0–7.2). With it the bands are apart. Finding the serious bug is not the difference; the model does that on its own.
+- Without the skill, a sound project scored barely above one with real structural debt (7.5–7.8 against 7.0–7.2). With it the bands are apart in all but the occasional run. Finding the serious bug is not the difference; the model does that on its own.
 - Compare bands, not decimals. On a real project a run that digs deeper finds more and scores lower, here by 2.5 points.
 - One audit is a sample, not an inventory. Run it again, or point it at one module, before relying on "nothing else found".
 - The fixtures are small, written by the skill's authors, and were used while tuning it. Expected scores follow the skill's own scale, so the last column illustrates separation and noise, not a pass rate.
-- Not measured: Codex (the run was stopped by an account limit), very large repositories, and fix prompts on real projects.
+- Not measured: Codex (the run was stopped by an account limit), very large repositories, and fixes on real projects.

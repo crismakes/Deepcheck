@@ -8,7 +8,7 @@ Many projects (especially AI-generated / Vibe Coded ones) appear to "work and pa
 
 Inspired by John Ousterhout's *A Philosophy of Software Design* (2nd Edition), **Deepcheck** turns those principles into an **evidence-first, anti-false-positive, read-only** design review workflow instead of dumping textbook summaries into a prompt:
 
-- **For non-coders / Vibe Coders**: get a clear **10-point health score**, a **plain-language summary**, understandable risks, and a **copy-paste AI fix prompt** for every finding.
+- **For non-coders / Vibe Coders**: get a clear **10-point health score**, a **plain-language summary**, and understandable risks. Then reply **"fix 1"** and the same agent fixes it.
 - **For developers / architects**: get exact `file:line` evidence, call-chain counter-evidence, explicit `source-derived` vs `verified-by-run` tagging, minimal fixes, and two-option trade-off comparisons for high-impact structural debt.
 
 ---
@@ -55,6 +55,11 @@ Deepcheck automatically infers the review mode from your repository state (featu
 - **Verify fixes after addressing a report**:
   > Use deepcheck to re-review against the previous report and verify every finding is resolved.
 
+- **Fix what the report found**, in the same conversation:
+  > Fix 1
+
+  "Fix 1 and 3" and "fix all" work too. The agent adds a test that reproduces the problem, fixes only what you picked, and runs the tests. For larger restructuring it shows you a plan first.
+
 Reports are written in the language you ask in.
 
 ### If you are a developer
@@ -76,7 +81,7 @@ Every review follows a fixed 4-section structure for consistent scanning and com
    - **Module / Repo Audit**: **10-point score** across 4 dimensions (2.5 pts each) with fixed deductions, a cap set by the worst finding, and a coverage level (see below).
    - **Diff / PR Review**: **Net Complexity Delta** (`Net Reduced` / `Neutral` / `Slightly Increased` / `Significantly Amplified`) and **Merge Verdict** (`Ready to Merge` / `Minor Fixes Before Merge` / `Blocked`).
    - **Re-review**: Adds a resolution ledger (`Resolved` / `Unresolved` / `New Debt Introduced`).
-2. **Findings**: Ordered by real impact, separating defects (`P1` / `P2` / `P3`) from evidenced `Structural Debt` and `Local Debt`. Every item includes **plain-language impact**, `file:line` evidence, minimal fix, and a **copy-paste AI fix prompt**.
+2. **Findings**: Ordered by real impact, separating defects (`P1` / `P2` / `P3`) from evidenced `Structural Debt` and `Local Debt`. Every item includes **plain-language impact**, `file:line` evidence, and a minimal fix. The report ends by telling you which one to fix first.
 3. **Coverage, Preserved Designs & Open Questions**: Documents sampled flows, coverage gaps, **deliberately preserved valid designs** (e.g. compatibility shims or protocol adapters), and unverified items (never deducted).
 4. **Verification Log**: Exact build/test commands run and confirmation that Git working tree state remained untouched.
 
@@ -116,7 +121,8 @@ Every review follows a fixed 4-section structure for consistent scanning and com
 > - **Plain-Language Impact & Scenario**: The same "normalize customer ID" rule lives in both CSV and JSON importers. If leading zeroes become valid (e.g., `00123`), updating only CSV while missing `imports/json.py:31` causes the same customer to match different records.
 > - **Evidence & Verification**: `imports/csv.py:42` and `imports/json.py:31` duplicate integer conversion (source-derived).
 > - **Minimal Fix**: Extract a shared customer ID parser and add dual-entrypoint tests covering normal and leading-zero IDs.
-> - **AI Fix Prompt**: `Extract the duplicated customer ID parsing logic in imports/csv.py:42 and imports/json.py:31 into a single shared function while preserving existing behavior and leaving other field parsing untouched, add dual-entrypoint unit tests covering regular IDs and leading-zero IDs (such as 00123), and run the full test suite.`
+>
+> **Next Step**: reply "fix 1" and I will change it.
 
 ---
 
@@ -129,7 +135,7 @@ Most LLM review prompts nitpick style, criticize thin compatibility layers, or i
 3. **Single-Dimension, Evidence-Bound Scoring**: One finding deducts once, in one primary dimension; open questions and coverage gaps never deduct; clean code legitimately scores `10.0 / 10.0`.
 4. **Zero-Dependency Read-Only Scope Probe**: [scripts/scope_probe.py](skills/deepcheck/scripts/scope_probe.py) deterministically inspects default branch, `merge-base`, working tree status, and recent commit hotspots. It handles stale local branches and stops with an error on a bad path or baseline instead of guessing.
 
-The [evals](evals/README.md) run the skill against fixture repositories with known answers. In the latest round a sound project scored 9.4–9.7 with Deepcheck and 7.5–7.8 when the same model reviewed it without, and 15 of 15 fix prompts produced a working fix. On larger projects a single audit samples the core flows and will miss some problems; the write-up covers this and what has not been measured.
+The [evals](evals/README.md) run the skill against fixture repositories with known answers. In the latest round a sound project scored 9.7 with Deepcheck in two of three runs (7.9 once), against 7.5–7.8 when the same model reviewed it without. All 18 "fix N" replies were handled correctly. On larger projects a single audit samples the core flows and will miss some problems; the write-up covers this and what has not been measured.
 
 ---
 

@@ -64,4 +64,5 @@
 | 主维度／原则 | Primary Dimension / Principles |
 | 人话影响与场景／证据与验证 | Plain-Language Impact & Scenario / Evidence & Verification |
 | 源码推导／已运行验证 | source-derived / verified by running |
-| 最小可行修法／可直接发给 AI 的修复口令／方案对比 | Minimal Fix / AI Fix Prompt / Options Compared |
+| 最小可行修法／方案对比 | Minimal Fix / Options Compared |
+| 下一步：回复“修 1”／“全部修” | Next Step: reply "fix 1" / "fix all" |
